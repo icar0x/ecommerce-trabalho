@@ -1,11 +1,14 @@
 import {api, getCart, saveCart, toast, element, icon, setProductImage, money, showState} from './shop.js?v=20261122-chat1';
 import {cartSummary, toCents} from './shop-core.mjs';
+import {whatsappCartUrl} from './whatsapp.mjs?v=20261122-whatsapp1';
 
 const status = document.querySelector('#cart-status');
 const content = document.querySelector('#cart-content');
 let products = [];
 let changing = false;
 let requestNumber = 0;
+let checkoutPending = false;
+const checkout = document.querySelector('#whatsapp-checkout');
 
 function save(items) {
   changing = true;
@@ -69,6 +72,8 @@ function lineItem(line) {
 function render() {
   const focus = document.activeElement?.dataset.focus;
   const summary = cartSummary(getCart(), products);
+  checkout.disabled = checkoutPending || !summary.available;
+  checkout.textContent = checkoutPending ? 'Conferindo produtos…' : 'Enviar carrinho pelo WhatsApp';
   if (!summary.lines.length) {
     content.hidden = true;
     showState(status, 'Seu carrinho está esperando movimento.', 'Explore a loja e escolha seus próximos favoritos.', {text: 'Explorar produtos', href: '/loja'});
@@ -89,6 +94,7 @@ function render() {
 }
 
 async function load() {
+  if (checkoutPending) return;
   const current = ++requestNumber;
   const items = getCart();
   if (!items.length) { products = []; render(); return; }
@@ -105,6 +111,35 @@ async function load() {
     showState(status, 'Seu carrinho está salvo.', `Não conseguimos conferir os produtos agora. ${error.message}`, {text: 'Tentar novamente', run: load});
   }
 }
+
+checkout.onclick = async () => {
+  if (checkoutPending) return;
+  const items = getCart();
+  if (!items.length) return;
+  checkoutPending = true;
+  ++requestNumber; // Uma consulta anterior não pode sobrescrever a conferência final.
+  render();
+  try {
+    const {dados} = await api('/api/carrinho/consultar', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({produtoIds: items.map(item => item.id)}),
+    });
+    products = dados;
+    if (JSON.stringify(items) !== JSON.stringify(getCart())) {
+      toast('Seu carrinho mudou durante a conferência. Revise os itens e envie novamente.');
+      return;
+    }
+    // A mensagem usa preço/estoque recém-consultados, nunca valores do armazenamento.
+    const url = whatsappCartUrl(items, products);
+    window.location.assign(url);
+  } catch (error) {
+    toast(error.message);
+  } finally {
+    checkoutPending = false;
+    render();
+    if (JSON.stringify(items) !== JSON.stringify(getCart())) load();
+  }
+};
 
 document.querySelector('#clear-cart').onclick = () => {
   if (confirm('Remover todos os produtos do carrinho?')) { save([]); toast('Carrinho esvaziado.'); }
