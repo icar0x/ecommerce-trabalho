@@ -9,7 +9,7 @@ Projeto acadêmico de uma loja virtual de roupas, tênis e acessórios esportivo
 - Detalhes dos produtos, opções de cor nos tênis e consulta de disponibilidade.
 - Favoritos e carrinho salvos no navegador, além de produtos vistos recentemente.
 - Carrinho com controle de quantidades, preços atualizados e cálculo do subtotal.
-- Envio do carrinho pelo WhatsApp, com produtos, quantidades, preços e subtotais preenchidos na mensagem.
+- Envio do carrinho pelo WhatsApp, com uma saudação à Impulso e a lista de produtos e quantidades preenchida na mensagem.
 
 Antes de abrir o WhatsApp, a loja confere novamente os preços e o estoque. O cliente revisa e envia a mensagem para combinar a compra com o atendimento.
 

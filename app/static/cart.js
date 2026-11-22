@@ -1,6 +1,6 @@
 import {api, getCart, saveCart, toast, element, icon, setProductImage, money, showState} from './shop.js?v=20261122-chat1';
 import {cartSummary, toCents} from './shop-core.mjs';
-import {whatsappCartUrl} from './whatsapp.mjs?v=20261122-whatsapp1';
+import {whatsappCartUrl} from './whatsapp.mjs?v=20261122-whatsapp2';
 
 const status = document.querySelector('#cart-status');
 const content = document.querySelector('#cart-content');
