@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from pydantic import field_validator
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -15,6 +15,8 @@ class Settings(BaseSettings):
     admin_user_ids: str = ''
     cookie_secure: bool = False
     loja_nome: str = 'Impulso'
+    gemini_api_key: SecretStr = SecretStr('')
+    gemini_model: str = Field(default='gemini-3.5-flash', pattern=r'^gemini-[a-z0-9.-]+$')
 
     @field_validator('admin_user_ids')
     @classmethod

@@ -24,7 +24,7 @@ PRODUCT = {'nome': 'Camiseta', 'descricao': 'Treino', 'preco': '79.90', 'categor
 def setup():
     collection = mongomock.MongoClient(tz_aware=True).db.produtos
     cache = fakeredis.FakeRedis(decode_responses=True)
-    settings = Settings(_env_file=None, supabase_url='https://test.supabase.co', supabase_key='fake', admin_user_ids=ADMIN)
+    settings = Settings(_env_file=None, supabase_url='https://test.supabase.co', supabase_key='fake', admin_user_ids=ADMIN, cookie_secure=False)
     calls = []
 
     def supabase(request):
@@ -212,6 +212,20 @@ def test_pages_and_no_password_echo(setup):
     assert response.status_code == 422
     assert 'input' not in response.text
     assert client.get('/api/produtos').headers['cache-control'] == 'no-store'
+
+
+def test_interface_cache_revalidates_without_disabling_image_cache(setup):
+    client = setup[0]
+    for path in ['/', '/loja', '/carrinho', '/static/catalog.js?v=release', '/static/shop-core.mjs', '/static/shop.css']:
+        response = client.get(path)
+        assert response.status_code == 200
+        assert response.headers['cache-control'] == 'no-cache'
+        if path.startswith('/static/'):
+            cached = client.get(path, headers={'If-None-Match': response.headers['etag']})
+            assert cached.status_code == 304
+            assert cached.headers['cache-control'] == 'no-cache'
+    assert client.get('/admin/login').headers['cache-control'] == 'no-store'
+    assert 'cache-control' not in client.get('/static/assets/impulso-logo.png').headers
 
 
 def test_service_unavailable(setup, monkeypatch):

@@ -1,4 +1,4 @@
-import {api, element, productCard, loadRecent, showState, favoriteIds} from './shop.js?v=20261119-header-actions1';
+import {api, element, productCard, loadRecent, showState, favoriteIds} from './shop.js?v=20261122-chat1';
 import {initHero} from './hero.js';
 import {groupProducts} from './product-variants.mjs';
 import {fetchAllProducts} from './products-api.mjs';
@@ -123,9 +123,12 @@ async function loadShelves() {
   const host = document.querySelector('#category-carousels');
   if (!host || !homeShelves) return;
   host.setAttribute('aria-busy', 'true');
-  host.replaceChildren();
+  const loading = element('p', 'shelf-loading', 'Carregando produtos…');
+  loading.setAttribute('role', 'status');
+  host.replaceChildren(loading);
   try {
     const products = await fetchAllProducts(api);
+    const content = document.createDocumentFragment();
     for (const [index, name] of ['Roupas', 'Tênis', 'Acessórios'].entries()) {
       const section = element('section', 'category-shelf');
       section.setAttribute('aria-labelledby', `shelf-title-${index}`);
@@ -156,9 +159,10 @@ async function loadShelves() {
       track.addEventListener('scroll', updateControls, {passive: true});
       if ('ResizeObserver' in window) new ResizeObserver(updateControls).observe(track);
       else window.addEventListener('resize', updateControls, {passive: true});
-      heading.append(title, actions); section.append(heading, track); host.append(section);
+      heading.append(title, actions); section.append(heading, track); content.append(section);
       requestAnimationFrame(updateControls);
     }
+    host.replaceChildren(content);
   } catch (error) {
     showState(host, 'Não foi possível carregar as coleções.', error.message, {text: 'Tentar novamente', run: loadShelves});
   } finally { host.setAttribute('aria-busy', 'false'); }

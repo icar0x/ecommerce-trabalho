@@ -7,3 +7,26 @@ __pycache__/
 .coverage
 htmlcov/
 .artifacts/
+
+# Anotações e instruções locais de desenvolvimento.
+/DESIGN.md
+/MEMORIA.md
+/VERIFICACAO.md
+AGENTS.md
+agents.md
+
+# Configurações pessoais de editores e agentes.
+.vscode/
+.idea/
+.agents/
+.codex/
+
+# Prompts de preparação de imagens; os ativos do site continuam versionados.
+/app/static/assets/editorial-impulso-movement.md
+/app/static/assets/impulso-logo-footer.md
+/app/static/assets/impulso-logo-transparent.md
+
+# Credenciais alternativas e saídas locais.
+.env.*
+!.env.example
+*.log

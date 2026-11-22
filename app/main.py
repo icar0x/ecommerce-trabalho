@@ -20,6 +20,7 @@ from redis.exceptions import RedisError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.auth import SupabaseAuth
+from app.chat import ChatInput, GeminiChat, limit_chat
 from app.config import Settings
 from app.database import create_mongo_client
 from app.diagnostics import connection_failure
@@ -55,7 +56,7 @@ def document(product):
     return data
 
 
-def create_app(settings=None, products=None, redis=None, auth=None):
+def create_app(settings=None, products=None, redis=None, auth=None, chat=None):
     settings = settings or Settings()
 
     @asynccontextmanager
@@ -66,6 +67,7 @@ def create_app(settings=None, products=None, redis=None, auth=None):
         app.state.products = mongo[settings.mongodb_database].produtos if mongo is not None else products
         app.state.redis = cache
         app.state.auth = auth or SupabaseAuth(settings, client)
+        app.state.chat = chat or GeminiChat(settings, client)
         try:
             yield
         finally:
@@ -101,6 +103,10 @@ def create_app(settings=None, products=None, redis=None, auth=None):
         response.headers['Content-Security-Policy'] = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' https: http:; frame-ancestors 'none'; form-action 'self'" if not request.url.path.startswith('/docs') else "frame-ancestors 'none'"
         if request.url.path.startswith('/api') or request.url.path.startswith('/admin'):
             response.headers['Cache-Control'] = 'no-store'
+        elif response.headers.get('content-type', '').startswith('text/html') or request.url.path.endswith(('.js', '.mjs', '.css')):
+            # Revalidar a interface a cada acesso evita misturar versões após um deploy.
+            # Imagens e fontes mantêm seu cache normal.
+            response.headers['Cache-Control'] = 'no-cache'
         return response
 
     def admin(request: Request, credentials: HTTPAuthorizationCredentials | None = Depends(bearer)):
@@ -130,6 +136,17 @@ def create_app(settings=None, products=None, redis=None, auth=None):
     @app.get('/api/loja')
     def store_info():
         return {'dados': {'nome': settings.loja_nome}}
+
+    @app.post('/api/chat')
+    def chat_message(body: ChatInput, request: Request):
+        if not settings.gemini_api_key.get_secret_value():
+            raise HTTPException(503, 'Atendimento indisponível no momento.')
+        limit_chat(request.app.state.redis, request.client.host if request.client else 'unknown')
+        docs = request.app.state.products.find({}, {'nome': 1, 'descricao': 1, 'categoria': 1, 'preco': 1, 'estoque': 1}).sort('_id', 1).limit(100)
+        catalog = [{'nome': doc['nome'], 'descricao': doc.get('descricao', '')[:500],
+                    'categoria': doc['categoria'], 'preco': format(doc['preco'].to_decimal(), '.2f'),
+                    'estoque': doc['estoque']} for doc in docs]
+        return {'dados': {'resposta': request.app.state.chat.answer(body, catalog)}}
 
     @app.get('/api/categorias')
     def categories():

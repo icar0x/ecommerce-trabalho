@@ -301,15 +301,76 @@ function setupAssistant() {
   close.setAttribute('aria-label', 'Fechar atendimento');
   heading.append(title, close);
   const body = element('div', 'assistant-body');
-  body.append(element('span', 'assistant-soon', 'Em breve'),
-    element('h3', '', 'Um novo jeito de ajudar.'),
-    element('p', '', 'Nosso assistente está chegando. Em breve, tire suas dúvidas sobre os produtos por aqui.'));
+  const messages = element('div', 'assistant-messages');
+  messages.setAttribute('role', 'log'); messages.setAttribute('aria-live', 'polite');
+  messages.setAttribute('aria-label', 'Conversa com o assistente'); messages.tabIndex = 0;
+  const status = element('p', 'assistant-status'); status.setAttribute('role', 'status');
+  const form = element('form', 'assistant-form');
+  const label = element('label', 'sr-only', 'Sua mensagem'); label.htmlFor = 'assistant-input';
+  const input = element('textarea', 'assistant-input'); input.id = 'assistant-input';
+  input.rows = 2; input.maxLength = 2000; input.required = true;
+  input.placeholder = 'Como podemos ajudar?';
+  const send = element('button', 'btn btn-dark', 'Enviar'); send.type = 'submit';
+  const reset = element('button', 'assistant-reset', 'Nova conversa'); reset.type = 'button';
+  const note = element('p', 'assistant-note', 'Assistente de IA · Pode cometer erros. Mensagens são enviadas ao Google Gemini. Não envie dados pessoais.');
+  form.append(label, input, send); body.append(messages, status, form, reset, note);
+  let history = [];
+  let pending = false;
+  function addMessage(role, text) {
+    const message = element('div', `assistant-message assistant-message-${role}`);
+    message.append(element('strong', '', role === 'user' ? 'Você' : 'Impulso IA'), element('p', '', text));
+    messages.append(message);
+    while (messages.children.length > 25) messages.firstElementChild.remove();
+    messages.scrollTop = messages.scrollHeight;
+  }
+  function startConversation() {
+    history = []; messages.replaceChildren(); status.textContent = '';
+    addMessage('model', 'Olá! Sou o assistente virtual da Impulso. Posso ajudar com produtos, preços, disponibilidade e uso da loja. O que você procura?');
+  }
+  startConversation();
+  reset.onclick = () => { if (!pending) { startConversation(); input.value = ''; input.focus(); } };
+  input.addEventListener('keydown', event => {
+    if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+      event.preventDefault(); form.requestSubmit();
+    }
+  });
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    const text = input.value.trim();
+    if (pending || !text) return;
+    pending = true; send.disabled = true; reset.disabled = true; input.readOnly = true;
+    addMessage('user', text); input.value = ''; status.textContent = 'Consultando o assistente…';
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 40000);
+    try {
+      const response = await fetch('/api/chat', {
+        method: 'POST', credentials: 'same-origin', signal: controller.signal,
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({mensagem: text, historico: history}),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.erro?.mensagem || 'Atendimento indisponível. Tente novamente.');
+      if (typeof result.dados?.resposta !== 'string' || !result.dados.resposta.trim()) throw new Error('Resposta indisponível. Tente novamente.');
+      addMessage('model', result.dados.resposta);
+      // Mesmo limite aceito pelo backend, preservando pares completos.
+      history = [...history, {papel: 'user', texto: text}, {papel: 'model', texto: result.dados.resposta.slice(0, 2000)}].slice(-12);
+      status.textContent = '';
+    } catch (error) {
+      messages.lastElementChild?.remove();
+      input.value = text;
+      status.textContent = error.name === 'AbortError' ? 'A resposta demorou demais. Tente novamente.' :
+        error instanceof TypeError || error instanceof SyntaxError ? 'Sem conexão com o atendimento. Tente novamente.' : error.message;
+    } finally {
+      clearTimeout(timeout); pending = false; send.disabled = false; reset.disabled = false; input.readOnly = false;
+      if (!panel.hidden && widget.contains(document.activeElement)) input.focus({preventScroll: true});
+    }
+  });
   panel.append(heading, body); widget.append(panel, toggle); document.body.append(widget);
   function setOpen(open, restoreFocus = false) {
     panel.hidden = !open;
     toggle.setAttribute('aria-expanded', String(open));
     toggle.setAttribute('aria-label', open ? 'Fechar atendimento Impulso' : 'Abrir atendimento Impulso');
-    if (open) close.focus({preventScroll: true});
+    if (open) input.focus({preventScroll: true});
     else if (restoreFocus) toggle.focus({preventScroll: true});
   }
   toggle.onclick = () => setOpen(panel.hidden);

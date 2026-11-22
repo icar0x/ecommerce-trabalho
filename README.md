@@ -46,6 +46,8 @@ O painel `/admin` inclui visão geral com indicadores do catálogo, estoque por 
 | `ADMIN_USER_IDS` | UUIDs autorizados separados por vírgula; vazio bloqueia todos |
 | `COOKIE_SECURE` | `false` no HTTP local, `true` com HTTPS |
 | `LOJA_NOME` | Nome da loja, padrão `Impulso`; pode ser alterado sem editar o HTML |
+| `GEMINI_API_KEY` | Chave privada de acesso ao Gemini, somente no servidor |
+| `GEMINI_MODEL` | Modelo de atendimento, padrão `gemini-3.5-flash` |
 
 O `.env` é ignorado pelo Git. Não coloque credenciais no README ou no código. A aplicação não precisa de chave `service_role` nem `sb_secret_...`.
 
@@ -85,6 +87,19 @@ Todas as rotas usam o prefixo `/api`. Sucesso retorna `{"dados": ...}`; listagem
 | `GET /api/loja` | Nome público da loja; nenhuma credencial é retornada |
 | `GET /api/categorias` | Lista fixa: `Roupas`, `Tênis` e `Acessórios`, inclusive com catálogo vazio |
 | `POST /api/carrinho/consultar` | Corpo `{"produtoIds":["<id>"]}`; dados atuais de até 50 produtos, sem exigir login |
+| `POST /api/chat` | Corpo `{"mensagem":"...","historico":[]}`; retorna `dados.resposta`, sem exigir login |
+
+### Atendimento com Gemini
+
+O botão Atendimento na loja, detalhes e carrinho abre o chat. Configure `GEMINI_API_KEY` e `GEMINI_MODEL` no `.env` local e nas variáveis do serviço Render, reiniciando a aplicação após a alteração. A chave nunca é enviada ao navegador. A integração usa a [API REST oficial de geração do Gemini](https://ai.google.dev/api/generate-content).
+
+Cada envio consulta até 100 produtos atuais do MongoDB e encaminha nome, descrição limitada, categoria, preço e estoque ao Gemini. A base editorial `app/store_knowledge.py` reúne informações confirmadas sobre busca, favoritos, carrinho, tamanhos, cores, pagamento, entrega, trocas, contato e privacidade. Atualize essa base quando novas funcionalidades ou políticas forem aprovadas.
+
+O Gemini retorna somente uma seleção JSON de fontes: índices de produtos e chaves dessa base, ou classificação fora do escopo/sem informação. O servidor valida o contrato e monta a resposta com textos aprovados, nomes, preços e estoques atuais. Não há campo de resposta livre: textos extras, tipos incorretos e respostas truncadas são rejeitados; fontes desconhecidas produzem uma resposta fixa de informação indisponível. O histórico do navegador é tratado como dado não confiável, sem mensagens com papel privilegiado. Essa restrição evita afirmações livres do modelo, mas ele ainda pode selecionar fontes pouco pertinentes; não se trata de pré-treinamento ou RAG vetorial.
+
+O assistente não executa ações nem acessa contas. O histórico fica apenas na memória da página, é apagado ao navegar/recarregar e pode ser limpo em Nova conversa. Mensagens e contexto são enviados ao Google; não envie dados pessoais.
+
+Limites: mensagem de até 2.000 caracteres, últimos seis pares de conversa e resposta de até 6.000 caracteres. Redis limita 12 envios por endereço de conexão e 120 globais por janela de 60 segundos; não armazena textos de conversa. Falhas de bancos ou provedor retornam 503 sem detalhes privados; excesso local retorna 429. A cota e eventual cobrança do Google dependem da conta configurada. Modelo validado com geração real em 22/11/2026: `gemini-3.5-flash`; `gemini-2.5-flash` apareceu na listagem, mas retornou 404 na geração com a chave fornecida.
 
 As rotas protegidas recebem `Authorization: Bearer <access_token>`. No Swagger, use Authorize após obter o token. Busca faz correspondência parcial em nome, categoria e descrição, sem diferenciar maiúsculas ou acentos: `tenis` encontra `Tênis`, `acessorios` encontra `Acessórios`. Todas as palavras devem aparecer no produto, em qualquer ordem e em qualquer um desses campos (ex.: `tenis branco`). O MongoDB usa `$regex` com opção `i` e equivalência de acentos, com comportamento semelhante a `ILIKE '%termo%'`; caracteres especiais, inclusive `%`, `_` e expressões regulares, são tratados literalmente. Categoria usa correspondência exata. A listagem ordena por criação decrescente, com desempate por ID. O painel usa páginas de 20 produtos.
 
@@ -154,7 +169,9 @@ O Redis armazena somente IDs em `recentes:<uuid>`. A transação LREM/LPUSH/LTRI
 - `shop-core.mjs`: normalização do carrinho, centavos e cálculo dos totais; testável com Node.
 - `shop.css`: estilos exclusivos da loja, sem alterar o painel administrativo.
 
-O layout da loja segue a referência enviada: preto e branco, acento verde-limão, banner fotográfico, categorias em cartões e rodapé em colunas. A logo atual fornecida pelo usuário está em `app/static/assets/impulso-logo.png`. O sistema visual está descrito em `DESIGN.md`; origem das fotografias e prompt do banner em `app/static/assets/README.md`. As imagens de categorias são locais e ilustrativas; os produtos cadastrados usam suas próprias imagens locais.
+O layout da loja usa preto, superfícies claras e acento verde-limão, com banner fotográfico, categorias em cartões e rodapé em colunas. A logo aprovada está em `app/static/assets/impulso-logo.png`. Os ativos e o processo de otimização estão documentados em `app/static/assets/README.md`. As imagens de categorias são locais e ilustrativas; os produtos cadastrados usam suas próprias imagens locais.
+
+O Git mantém o código, os ativos, testes, dependências e a documentação de execução. Notas de continuidade, instruções de agentes, configurações pessoais do editor e prompts de preparação ficam apenas no ambiente local, ignorados pelo `.gitignore`.
 
 Favoritos: o coração dos cartões salva até 50 produtos no localStorage (`impulso_favorites_v1`). O ícone no cabeçalho abre a lista de favoritos, com busca, filtros e dados atuais dos produtos. Funciona sem conta e permanece restrito ao navegador utilizado.
 
