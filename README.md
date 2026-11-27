@@ -1,44 +1,78 @@
-# Impulso — Artigos esportivos
+# Impulso — Loja Virtual de Artigos Esportivos
 
-Projeto acadêmico de uma loja virtual de roupas, tênis e acessórios esportivos. A Impulso reúne catálogo, carrinho, atendimento com inteligência artificial e painel administrativo em uma interface responsiva, com identidade visual em preto, superfícies claras e verde-limão.
+## 1. Identificação do projeto
 
-## Experiência na loja
+**Projeto:** Impulso — Loja Virtual de Artigos Esportivos  
+**Disciplina:** Projeto de Banco de Dados
 
-- Vitrine com campanhas e carrosséis organizados por categoria.
-- Busca por nome, categoria e descrição, com reconhecimento de acentos e termos comuns.
-- Detalhes dos produtos, opções de cor nos tênis e consulta de disponibilidade.
-- Favoritos e carrinho salvos no navegador, além de produtos vistos recentemente.
-- Carrinho com controle de quantidades, preços atualizados e cálculo do subtotal.
-- Envio do carrinho pelo WhatsApp, com uma saudação à Impulso e a lista de produtos e quantidades preenchida na mensagem.
+### Integrantes
+- Artur Alves de Sousa
+- Ícaro Ryan Coelho Costo
 
-Antes de abrir o WhatsApp, a loja confere novamente os preços e o estoque. O cliente revisa e envia a mensagem para combinar a compra com o atendimento.
+## 2. Sobre o projeto
 
-## Atendimento com IA
+A **Impulso** é uma aplicação web de e-commerce desenvolvida como projeto acadêmico para a disciplina de Projeto de Banco de Dados. A loja virtual é voltada à comercialização de artigos esportivos, incluindo roupas, tênis e acessórios.
 
-O chat integrado utiliza o Google Gemini para identificar produtos e dúvidas sobre a loja. As respostas são montadas pelo servidor a partir do catálogo atual e de uma base de informações confirmadas. Perguntas fora do contexto recebem uma orientação para voltar ao atendimento da Impulso.
+O sistema reúne catálogo de produtos, carrinho de compras, painel administrativo e atendimento com inteligência artificial.
 
-O assistente não altera o carrinho nem acessa contas. As mensagens são processadas pelo Google Gemini, e o histórico da conversa permanece apenas na página aberta.
+O projeto utiliza o conceito de **Banco de Dados Poliglota**, integrando diferentes tecnologias de armazenamento conforme as necessidades de cada funcionalidade.
 
-## Painel administrativo
+## 3. Funcionalidades
 
-Área restrita para cadastrar, editar e excluir produtos, gerenciar preços e estoque e acompanhar indicadores do catálogo. O dashboard apresenta gráficos por categoria, alertas de estoque e metas editáveis. O acesso utiliza autenticação e autorização de administradores pelo Supabase.
+### Loja virtual
+- Exibição de produtos organizados por categorias.
+- Pesquisa de produtos por nome, categoria e descrição.
+- Visualização dos detalhes dos produtos.
+- Seleção de opções disponíveis, como cores.
+- Carrinho de compras.
+- Finalização da compra por meio do WhatsApp.
 
-## Tecnologias
+### Painel administrativo
+- Login de administrador.
+- Cadastro de novos produtos.
+- Edição e exclusão de produtos.
+- Gerenciamento de informações, preços e estoque.
 
-| Tecnologia | Papel no projeto |
-| --- | --- |
-| Python e FastAPI | Backend e API |
-| HTML, CSS e JavaScript | Interface responsiva |
-| MongoDB | Catálogo de produtos |
-| Redis | Histórico de navegação e limites de uso do chat |
-| Supabase Auth | Autenticação dos administradores |
-| Google Gemini | Seleção de informações para o atendimento |
-| WhatsApp | Continuação da compra com o atendimento |
+### Atendimento com inteligência artificial
+- Chat integrado ao Google Gemini.
+- Respostas baseadas nas informações da loja.
+- Consulta ao catálogo de produtos.
 
-O projeto inclui testes automatizados em Python e JavaScript, imagens otimizadas em WebP e fontes locais.
+## 4. Banco de Dados Poliglota
 
-## Escopo
+O projeto utiliza diferentes tecnologias de banco de dados, cada uma responsável por uma parte do funcionamento da aplicação.
 
-A coleção de demonstração contém 17 produtos: 3 peças de roupa, 9 tênis em diferentes modelos e cores e 5 acessórios. Os preços e estoques são fictícios, usados para apresentar os fluxos do trabalho.
+| Tecnologia | Utilização |
+|---|---|
+| **MongoDB** | Armazenamento dos produtos e informações do catálogo. |
+| **Redis** | Armazenamento temporário dos identificadores dos produtos visualizados recentemente e controle de uso do chat. |
+| **Supabase Auth / PostgreSQL** | Autenticação e identificação dos administradores. |
 
-A compra é combinada pelo WhatsApp. Pagamento online, cálculo de frete, registro automático de pedidos e reserva ou baixa de estoque não fazem parte da implementação atual.
+Essa arquitetura permite utilizar diferentes soluções de armazenamento de acordo com as características de cada funcionalidade.
+
+## 5. Tecnologias utilizadas
+
+- Python
+- FastAPI
+- HTML, CSS e JavaScript
+- MongoDB
+- Redis
+- Supabase
+- Google Gemini
+- Docker
+
+## 6. Vídeo demonstrativo
+
+A demonstração abaixo apresenta o funcionamento do sistema e os principais requisitos do trabalho:
+
+- Login do administrador.
+- Cadastro de um novo produto e atualização do catálogo da loja.
+- Simulação de compra e encaminhamento do pedido para o WhatsApp.
+
+<video src="https://raw.githubusercontent.com/icar0x/ecommerce-trabalho/main/video_ecommerce_parte1.mp4" controls width="100%"></video>
+
+## 7. Repositório
+
+O código-fonte do projeto está disponível no GitHub:
+
+https://github.com/icar0x/ecommerce-trabalho
