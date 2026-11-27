@@ -68,8 +68,8 @@ A demonstração abaixo apresenta o funcionamento do sistema e os principais req
 - Login do administrador.
 - Cadastro de um novo produto e atualização do catálogo da loja.
 - Simulação de compra e encaminhamento do pedido para o WhatsApp.
-
-<video src="https://raw.githubusercontent.com/icar0x/ecommerce-trabalho/main/video_ecommerce_parte1.mp4" controls width="100%"></video>
+- 
+[▶ Assistir à demonstração do projeto](https://github.com/icar0x/ecommerce-trabalho/blob/main/video_ecommerce_parte1.mp4)
 
 ## 7. Repositório
 
