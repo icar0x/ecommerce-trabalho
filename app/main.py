@@ -26,6 +26,7 @@ from app.database import create_mongo_client
 from app.diagnostics import connection_failure
 from app.models import CATEGORIES, CartQuery, Login, Product, ProductInput, RecentInput
 from app.search import search_query
+from app.rag import SupabaseRAG
 
 STATIC = Path(__file__).parent / 'static'
 TTL = 7 * 24 * 60 * 60
@@ -67,7 +68,7 @@ def create_app(settings=None, products=None, redis=None, auth=None, chat=None):
         app.state.products = mongo[settings.mongodb_database].produtos if mongo is not None else products
         app.state.redis = cache
         app.state.auth = auth or SupabaseAuth(settings, client)
-        app.state.chat = chat or GeminiChat(settings, client)
+        app.state.chat = chat or GeminiChat(settings, client, retriever=SupabaseRAG(settings, client))
         try:
             yield
         finally:
@@ -142,8 +143,8 @@ def create_app(settings=None, products=None, redis=None, auth=None, chat=None):
         if not settings.gemini_api_key.get_secret_value():
             raise HTTPException(503, 'Atendimento indisponível no momento.')
         limit_chat(request.app.state.redis, request.client.host if request.client else 'unknown')
-        docs = request.app.state.products.find({}, {'nome': 1, 'descricao': 1, 'categoria': 1, 'preco': 1, 'estoque': 1}).sort('_id', 1).limit(100)
-        catalog = [{'nome': doc['nome'], 'descricao': doc.get('descricao', '')[:500],
+        docs = request.app.state.products.find({}, {'nome': 1, 'descricao': 1, 'categoria': 1, 'preco': 1, 'estoque': 1}).sort('_id', 1)
+        catalog = [{'id': str(doc['_id']), 'nome': doc['nome'], 'descricao': doc.get('descricao', '')[:500],
                     'categoria': doc['categoria'], 'preco': format(doc['preco'].to_decimal(), '.2f'),
                     'estoque': doc['estoque']} for doc in docs]
         return {'dados': {'resposta': request.app.state.chat.answer(body, catalog)}}

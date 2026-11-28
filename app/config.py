@@ -12,6 +12,7 @@ class Settings(BaseSettings):
     redis_url: str = 'redis://localhost:6379/0'
     supabase_url: str = ''
     supabase_key: str = ''
+    supabase_service_role_key: SecretStr = SecretStr('')
     admin_user_ids: str = ''
     cookie_secure: bool = False
     loja_nome: str = 'Impulso'

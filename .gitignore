@@ -30,3 +30,6 @@ agents.md
 .env.*
 !.env.example
 *.log
+
+# Migrações do Supabase mantidas somente no ambiente local.
+/supabase/migrations/
