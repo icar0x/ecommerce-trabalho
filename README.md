@@ -64,12 +64,16 @@ Essa arquitetura permite utilizar diferentes soluções de armazenamento de acor
 
 ## 6. Vídeo demonstrativo
 
-A demonstração abaixo apresenta o funcionamento do sistema e os principais requisitos do trabalho:
+**Parte 1 — Loja virtual**
 
 - Login do administrador.
 - Cadastro de um novo produto e atualização do catálogo da loja.
 - Simulação de compra e encaminhamento do pedido para o WhatsApp.
-[▶ Assistir à demonstração do projeto](https://github.com/icar0x/ecommerce-trabalho/blob/main/video_ecommerce_parte1.mp4)
+[▶ Assistir à parte 1 — Loja virtual](https://github.com/icar0x/ecommerce-trabalho/blob/main/video_ecommerce_parte1.mp4)
+
+**Parte 2 — Banco de Dados Vetorial e RAG**
+
+[▶ Assistir à parte 2 — Banco de Dados Vetorial e RAG](https://youtu.be/qV4i_Xzo2sE)
 
 ## 7. Repositório
 
